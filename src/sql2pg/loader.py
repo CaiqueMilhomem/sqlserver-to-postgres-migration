@@ -27,7 +27,7 @@ from sqlalchemy import Engine, text
 
 from sql2pg.logging import get_logger
 from sql2pg.naming import quote_mssql, quote_pg
-from sql2pg.schema import TableDef
+from sql2pg.schema import TableDef, apply_constraints
 
 log = get_logger(__name__)
 
@@ -282,7 +282,7 @@ def load_all(
     full: bool = False,
     incremental_column: str | None = "UpdatedAt",
 ) -> LoadSummary:
-    """Load tables in FK dependency order (parents first)."""
+    """Load tables in FK dependency order (parents first), then build indexes and FKs."""
     started = time.perf_counter()
     ensure_state_table(target, schema)
     results = [
@@ -297,6 +297,8 @@ def load_all(
         )
         for t in tables
     ]
+    # Indexes/FKs are built once the data is in (no-op when they already exist).
+    apply_constraints(target, tables, schema)
     summary = LoadSummary(tables=results, seconds=round(time.perf_counter() - started, 3))
     log.info("load.done", rows_read=summary.rows_read, seconds=summary.seconds)
     return summary

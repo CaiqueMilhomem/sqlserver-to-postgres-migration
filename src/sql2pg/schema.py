@@ -312,11 +312,17 @@ def render_foreign_keys(table: TableDef, schema: str) -> list[str]:
     return stmts
 
 
-def render_schema(tables: list[TableDef], schema: str) -> list[str]:
-    """Full DDL script: tables, then indexes, then FKs (so creation order never matters)."""
+def render_tables(tables: list[TableDef], schema: str) -> list[str]:
+    """Tables with primary keys only (what the loader needs for its upserts)."""
     stmts = [f"CREATE SCHEMA IF NOT EXISTS {quote_pg(schema)}"]
     for t in tables:
         stmts += render_create_table(t, schema)
+    return stmts
+
+
+def render_constraints(tables: list[TableDef], schema: str) -> list[str]:
+    """Secondary indexes, then foreign keys. Applied after the bulk load (see ``loader``)."""
+    stmts: list[str] = []
     for t in tables:
         stmts += render_indexes(t, schema)
     for t in tables:
@@ -328,7 +334,13 @@ def render_schema(tables: list[TableDef], schema: str) -> list[str]:
 
 
 def migrate_schema(source: Engine, target: Engine, schema: str, *, drop: bool = False) -> int:
-    """Create the target schema. Idempotent; ``drop=True`` recreates tables from scratch."""
+    """Create target tables and primary keys. Idempotent; ``drop=True`` recreates them.
+
+    Secondary indexes and foreign keys are deliberately not created here: building
+    them once after the bulk load is much faster than maintaining them row by row,
+    and adding the FKs then doubles as a referential-integrity check on the loaded
+    data. ``apply_constraints`` does that (``load`` calls it automatically).
+    """
     with source.connect() as conn:
         tables = reflect_mssql(conn)
 
@@ -343,8 +355,18 @@ def migrate_schema(source: Engine, target: Engine, schema: str, *, drop: bool = 
                 conn.exec_driver_sql(f"DROP TABLE IF EXISTS {_qualified(schema, t.name)} CASCADE")
             conn.exec_driver_sql(f"DROP TABLE IF EXISTS {_qualified(schema, '_sql2pg_state')}")
             log.info("schema.dropped", tables=[t.name for t in tables])
-        for stmt in render_schema(tables, schema):
+        for stmt in render_tables(tables, schema):
             conn.exec_driver_sql(stmt)
 
     log.info("schema.migrated", tables=[t.name for t in tables], schema=schema)
     return len(tables)
+
+
+def apply_constraints(target: Engine, tables: list[TableDef], schema: str) -> int:
+    """Create secondary indexes and foreign keys (idempotent). Returns statements run."""
+    stmts = render_constraints(tables, schema)
+    with target.begin() as conn:
+        for stmt in stmts:
+            conn.exec_driver_sql(stmt)
+    log.info("schema.constraints_applied", statements=len(stmts))
+    return len(stmts)
