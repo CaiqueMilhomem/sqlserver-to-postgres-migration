@@ -1,5 +1,8 @@
 # sqlserver-to-postgres-migration
 
+[![CI](https://github.com/CaiqueMilhomem/sqlserver-to-postgres-migration/actions/workflows/ci.yml/badge.svg)](https://github.com/CaiqueMilhomem/sqlserver-to-postgres-migration/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 A reliable, **validated** SQL Server → PostgreSQL migration, end to end: schema conversion,
 batched idempotent loading, incremental sync and automated proof that the data arrived intact.
 
