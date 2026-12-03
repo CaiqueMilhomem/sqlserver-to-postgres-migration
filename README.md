@@ -479,3 +479,10 @@ tables, binary COPY, and a guided cut-over command. Details in [Next steps](#nex
 ## License
 
 [MIT](LICENSE)
+
+## Contact
+
+Need a SQL Server migration or data pipeline? Reach out on LinkedIn or Upwork.
+
+- LinkedIn: https://www.linkedin.com/in/caique-milhomem-01476a196/
+- Upwork: https://www.upwork.com/freelancers/~01fa5e251e5513107d
