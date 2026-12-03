@@ -12,9 +12,31 @@ uv sync
 uv run sql2pg run-all
 ```
 
-Result on a laptop: **505,114 rows migrated in 23 s (~22k rows/s) and validated in 14 s**, with
-row counts, per-table checksums and sampled row comparisons all matching.
-([metrics](docs/sample-reports/run_metrics.md) · [validation report](docs/sample-reports/validation_report_pass.md))
+## Results
+
+Measured with the three commands above on fresh containers (laptop: Core i5-1135G7, 8 GB RAM,
+Docker Desktop). Full numbers in [Detailed results](#detailed-results).
+
+| What | Result |
+|---|---|
+| Rows migrated | **505,114** across 4 tables |
+| Full load (incl. index + FK build) | **23.0 s**, ~22,000 rows/s |
+| Validation (counts + checksums + samples, both sides) | **14.4 s**, **PASS** on every table |
+| Incremental load after `simulate-changes` | **249 rows** read (only the delta) in 0.33 s |
+| Full load re-run | **0 rows written** (idempotent) |
+| Tests | 84 unit + 6 integration, green in CI on SQL Server 2022 + PostgreSQL 16 |
+
+**Corruption demo.** Three rows were tampered with directly in PostgreSQL: a `DECIMAL` off by
+0.01, a changed city and a deleted order item.
+
+- `sql2pg validate` **failed (exit code 1) and pinpointed all three**: `orders` 4242
+  `total_amount` 1628.01 → 1628.02, `customers` 777 `city`, `order_items` 123456 missing.
+- `sql2pg load --full` **repaired exactly those rows** (2 updated, 1 inserted, 505,190 unchanged)
+  and validation passed again.
+
+Reports from that run: [metrics](docs/sample-reports/run_metrics.md) ·
+[validation PASS](docs/sample-reports/validation_report_pass.md) ·
+[validation FAIL (corruption demo)](docs/sample-reports/validation_report_fail.md)
 
 ---
 
@@ -137,7 +159,7 @@ No `.env` is needed for the local setup; every setting has a default that matche
 
 Global options: `--log-format console|json`, `--log-level DEBUG|INFO|…`.
 
-## Results
+## Detailed results
 
 Measured with the three commands above on fresh containers.
 Laptop: Intel Core i5-1135G7 (4 cores / 8 threads), 8 GB RAM, Windows 11, Docker Desktop
