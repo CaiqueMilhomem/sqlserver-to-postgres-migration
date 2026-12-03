@@ -314,7 +314,11 @@ return URL.create(
     host=self.mssql_host,
     port=self.mssql_port,
     database=database if database is not None else self.mssql_database,
-    query={"driver": "ODBC Driver 18 for SQL Server", "Encrypt": "yes", "TrustServerCertificate": "no"},
+    query={
+        "driver": "ODBC Driver 18 for SQL Server",
+        "Encrypt": "yes",
+        "TrustServerCertificate": "no",
+    },
 )
 ```
 
