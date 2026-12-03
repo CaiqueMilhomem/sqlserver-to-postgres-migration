@@ -484,6 +484,8 @@ def write_report(report: ValidationReport, reports_dir: str) -> Path:
     out = Path(reports_dir)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "validation_report.md"
-    path.write_text(render_markdown(report), encoding="utf-8")
-    (out / "validation_report.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    path.write_text(render_markdown(report), encoding="utf-8", newline="\n")
+    (out / "validation_report.json").write_text(
+        report.model_dump_json(indent=2), encoding="utf-8", newline="\n"
+    )
     return path

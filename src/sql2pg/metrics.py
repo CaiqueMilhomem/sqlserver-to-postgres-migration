@@ -88,6 +88,8 @@ def write_metrics(m: RunMetrics, reports_dir: str) -> Path:
     out = Path(reports_dir)
     out.mkdir(parents=True, exist_ok=True)
     path = out / "run_metrics.md"
-    path.write_text(render_markdown(m), encoding="utf-8")
-    (out / "run_metrics.json").write_text(m.model_dump_json(indent=2), encoding="utf-8")
+    path.write_text(render_markdown(m), encoding="utf-8", newline="\n")
+    (out / "run_metrics.json").write_text(
+        m.model_dump_json(indent=2), encoding="utf-8", newline="\n"
+    )
     return path
