@@ -228,7 +228,7 @@ def run_all(
     ensure_mssql_database(s)
     source, target = mssql_engine(s), pg_engine(s)
     wait_for(target, "postgres")
-    step("connect", t0)
+    step("connect", t0, detail="wait until both databases accept connections")
 
     t0 = time.perf_counter()
     seeded = reseed or not source_has_data(source)
